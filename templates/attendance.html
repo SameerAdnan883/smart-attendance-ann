@@ -1,0 +1,218 @@
+<!DOCTYPE html>
+<html>
+
+<head>
+
+    <title>Smart Attendance</title>
+
+    <style>
+
+        body {
+            font-family: Arial;
+            text-align: center;
+            margin-top: 30px;
+        }
+
+        video {
+            width: 640px;
+            max-width: 90%;
+            border-radius: 12px;
+            margin: 20px;
+        }
+
+        button {
+            padding: 12px 20px;
+            margin: 5px;
+            cursor: pointer;
+        }
+
+        #result {
+            font-size: 22px;
+            font-weight: bold;
+            margin: 20px;
+        }
+
+    </style>
+
+</head>
+
+
+<body>
+
+    <h1>🧠 Smart Attendance</h1>
+
+    <h2>Live Face Recognition</h2>
+
+    <video
+        id="video"
+        autoplay
+        playsinline>
+    </video>
+
+    <br>
+
+    <button onclick="startCamera()">
+        📷 Start Camera
+    </button>
+
+    <button onclick="startRecognition()">
+        🧠 Start Recognition
+    </button>
+
+    <p id="result">
+        Camera not started
+    </p>
+
+
+    <canvas
+        id="canvas"
+        style="display:none;">
+    </canvas>
+
+
+<script>
+
+const video =
+    document.getElementById("video");
+
+const canvas =
+    document.getElementById("canvas");
+
+const result =
+    document.getElementById("result");
+
+let stream = null;
+
+let recognizing = false;
+
+
+async function startCamera() {
+
+    try {
+
+        stream =
+            await navigator.mediaDevices.getUserMedia({
+                video: true,
+                audio: false
+            });
+
+        video.srcObject = stream;
+
+        result.innerText =
+            "Camera ready ✅";
+
+    }
+
+    catch(error) {
+
+        console.error(error);
+
+        result.innerText =
+            "Camera permission denied ❌";
+    }
+}
+
+
+function startRecognition() {
+
+    if (!stream) {
+
+        alert("Start camera first!");
+
+        return;
+    }
+
+    recognizing = true;
+
+    result.innerText =
+        "Recognizing... 🧠";
+
+    recognizeFrame();
+}
+
+
+function recognizeFrame() {
+
+    if (!recognizing) {
+        return;
+    }
+
+    canvas.width =
+        video.videoWidth;
+
+    canvas.height =
+        video.videoHeight;
+
+
+    const context =
+        canvas.getContext("2d");
+
+
+    context.drawImage(
+        video,
+        0,
+        0,
+        canvas.width,
+        canvas.height
+    );
+
+
+    canvas.toBlob(
+        async function(blob) {
+
+            const formData =
+                new FormData();
+
+            formData.append(
+                "image",
+                blob,
+                "live.jpg"
+            );
+
+
+            try {
+
+                const response =
+                    await fetch(
+                        "/recognize",
+                        {
+                            method: "POST",
+                            body: formData
+                        }
+                    );
+
+
+                const data =
+                    await response.json();
+
+
+                result.innerText =
+                    data.message;
+
+            }
+
+            catch(error) {
+
+                console.error(error);
+
+                result.innerText =
+                    "Recognition error ❌";
+            }
+
+
+            setTimeout(
+                recognizeFrame,
+                500
+            );
+
+        },
+        "image/jpeg",
+        0.90
+    );
+}
+
+</script>
+
+</body>
+
+</html>

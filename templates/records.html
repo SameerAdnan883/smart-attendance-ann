@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html>
+
+<head>
+
+    <title>Attendance Records</title>
+
+    <style>
+
+        body {
+            font-family: Arial;
+            text-align: center;
+            margin-top: 30px;
+        }
+
+        table {
+            margin: 30px auto;
+            border-collapse: collapse;
+            width: 80%;
+        }
+
+        th, td {
+            border: 1px solid #ccc;
+            padding: 12px;
+        }
+
+        th {
+            background: #f2f2f2;
+        }
+
+    </style>
+
+</head>
+
+<body>
+
+    <h1>📋 Smart Attendance</h1>
+
+    <h2>Attendance Records</h2>
+
+    <table>
+
+        <tr>
+            <th>Name</th>
+            <th>Date</th>
+            <th>Time</th>
+        </tr>
+
+        {% for row in attendance %}
+
+        <tr>
+
+            <td>{{ row["Name"] }}</td>
+
+            <td>{{ row["Date"] }}</td>
+
+            <td>{{ row["Time"] }}</td>
+
+        </tr>
+
+        {% endfor %}
+
+    </table>
+
+</body>
+
+</html>

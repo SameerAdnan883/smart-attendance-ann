@@ -1,0 +1,26 @@
+# Virtual environment
+.venv/
+.venv-1/
+
+# Personal face dataset
+dataset/
+
+# Generated/private data
+attendance.csv
+embeddings.csv
+
+# Python cache
+__pycache__/
+*.pyc
+
+# Jupyter
+.ipynb_checkpoints/
+
+# Mac
+.DS_Store
+
+# Raw media/data
+data/
+
+# Generated test output
+yunet_test_result.jpg

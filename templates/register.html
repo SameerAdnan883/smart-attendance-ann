@@ -1,0 +1,332 @@
+<!DOCTYPE html>
+<html>
+
+<head>
+    <title>Smart Attendance</title>
+
+    <style>
+        body {
+            font-family: Arial;
+            text-align: center;
+            margin-top: 30px;
+        }
+
+        video {
+            width: 500px;
+            max-width: 90%;
+            border-radius: 12px;
+            margin: 20px;
+        }
+
+        button {
+            padding: 12px 20px;
+            margin: 5px;
+            cursor: pointer;
+        }
+    </style>
+</head>
+
+<body>
+
+    <h1>🧠 Smart Attendance</h1>
+
+    <h2>New Member Registration</h2>
+
+    <input
+        type="text"
+        id="name"
+        placeholder="Enter member name"
+    >
+
+    <br>
+
+    <video id="video" autoplay playsinline></video>
+
+    <canvas id="canvas" style="display:none;"></canvas>
+
+    <br>
+
+    <button onclick="startCamera()">
+        📷 Start Camera
+    </button>
+
+    <button onclick="startCapture()">
+        🔴 Start Registration
+    </button>
+
+    <p id="status">
+        Camera not started
+    </p>
+
+    <p id="instruction">
+        Start camera to begin
+    </p>
+
+    <script>
+
+        const video =
+            document.getElementById("video");
+
+        const canvas =
+            document.getElementById("canvas");
+
+        const status = 
+            document.getElementById("status")
+
+        const instruction =
+            document.getElementById("instruction");
+
+        let stream = null;
+
+        let capturing = false;
+
+        let capturedCount = 0;
+
+
+        async function startCamera() {
+
+            try {
+
+                stream =
+                    await navigator.mediaDevices.getUserMedia({
+                        video: true,
+                        audio: false
+                    });
+
+                video.srcObject = stream;
+
+                status.innerText =
+                    "Camera ready ✅";
+
+            }
+
+            catch (error) {
+
+                console.error(error);
+
+                status.innerText =
+                    "Camera permission denied ❌";
+            }
+        }
+
+
+       async function startCapture() {
+
+            const name =
+                document.getElementById("name").value.trim();
+
+
+            if (!name) {
+
+                alert("Enter member name first!");
+
+                return;
+            }
+
+
+            if (!stream) {
+
+                alert("Start camera first!");
+
+                return;
+            }
+
+
+            // Check whether member already exists
+            const formData =
+                new FormData();
+
+            formData.append(
+                "name",
+                name
+            );
+
+
+            const response =
+                await fetch(
+                    "/check_member",
+                    {
+                        method: "POST",
+                        body: formData
+                    }
+                );
+
+
+            const result =
+                await response.json();
+
+
+            if (result.exists) {
+
+                status.innerText =
+                    "Member already registered ❌";
+
+                return;
+            }
+
+
+            // New member → start capture
+            capturing = true;
+
+            capturedCount = 0;
+
+            status.innerText =
+                "Registration started...";
+
+            updateInstruction();
+
+            captureFrame(name);
+        }
+
+        function updateInstruction() {
+
+            if (capturedCount < 20) {
+
+                instruction.innerText =
+                    "🙂 Look straight at the camera";
+
+            }
+
+            else if (capturedCount < 40) {
+
+                instruction.innerText =
+                    "👈 Slowly turn your head LEFT";
+
+            }
+
+            else if (capturedCount < 60) {
+
+                instruction.innerText =
+                    "👉 Slowly turn your head RIGHT";
+
+            }
+
+            else if (capturedCount < 80) {
+
+                instruction.innerText =
+                    "⬆️⬇️ Slowly look UP and DOWN";
+
+            }
+
+            else {
+
+                instruction.innerText =
+                    "🙂 Look naturally and move slightly";
+
+            }
+        }
+
+
+        async function captureFrame(name) {
+
+            if (!capturing) {
+                return;
+            }
+
+
+            // Stop after 100 GOOD images
+            if (capturedCount >= 100) {
+
+                capturing = false;
+
+                status.innerText =
+                    "🎉 100 good face images collected!";
+
+                instruction.innerText = "Registration complete ✅";
+
+                return;
+            }
+
+
+            canvas.width =
+                video.videoWidth;
+
+            canvas.height =
+                video.videoHeight;
+
+
+            const context =
+                canvas.getContext("2d");
+
+
+            context.drawImage(
+                video,
+                0,
+                0,
+                canvas.width,
+                canvas.height
+            );
+
+
+            canvas.toBlob(
+                async function(blob) {
+
+                    const formData =
+                        new FormData();
+
+
+                    formData.append(
+                        "name",
+                        name
+                    );
+
+
+                    formData.append(
+                        "image",
+                        blob,
+                        "frame.jpg"
+                    );
+
+
+                    const response =
+                        await fetch(
+                            "/capture",
+                            {
+                                method: "POST",
+                                body: formData
+                            }
+                        );
+
+
+                    const result =
+                        await response.json();
+
+
+                    // GOOD FACE
+                    if (result.accepted) {
+
+                        capturedCount =
+                            result.count;
+
+                        status.innerText =
+                            `Good faces: ${capturedCount}/100`;
+
+                        updateInstruction();
+                    }
+
+
+                    // BAD FACE
+                    else {
+
+                        status.innerText =
+                            result.message;
+                    }
+
+
+                    // Capture next frame
+                    setTimeout(
+                        () => captureFrame(name),
+                        500
+                    );
+
+                },
+                "image/jpeg",
+                0.90
+            );
+        }
+
+    </script>
+
+</body>
+
+</html>
